@@ -1,56 +1,84 @@
 import matplotlib.pyplot as plt
 import math
+from collections import defaultdict
+
+def node_distance(Node1, Node2):
+    x1, y1 = Node1.position[0], Node1.position[1]
+    x2, y2 = Node2.position[0], Node2.position[1]
+    return round(math.sqrt((x1-x2)**2 + (y1-y2)**2),2)
 
 class Graph:
-    def __init__(self, vertices, locations, edges, edge_weights={}):
-        self.vertices = vertices # set containing u, v
-        self.vertex_locations = locations # dict with u: (x1, y1)
-        self.edges = edges # set containing edges (u,v)
-        self.edge_weights = edge_weights # dict with (u, v): dist
-        self.generate_edge_weights()
+    def __init__(self, nodes = {}, edges = {}):
+        self.nodes = nodes
+        self.edges = edges
+        self.incidence = defaultdict(list)
+        self.no_nodes = 0
+        self.adj = None
     
-    def generate_edge_weights(self):
-        for i in self.edges:
-            u, v = i[0], i[1]
-            x1, y1 = self.vertex_locations[u][0], self.vertex_locations[u][1]
-            x2, y2 = self.vertex_locations[v][0], self.vertex_locations[v][1]
-            dist = round(math.sqrt((x1-x2)**2 + (y1-y2)**2),2)
-            self.edge_weights[i] = dist
+    def add_node(self, name, position):
+        self.nodes[name] = Node(name, position)
+        self.no_nodes += 1
     
-    def display_graph(self, display_weights=False, display_labels=False):
-        plt.figure()
+    def add_edge(self, u, v, weight=None):
+        if u.name not in self.nodes or v.name not in self.nodes:
+            raise ValueError("Both nodes must exist")
 
-        # Plot vertices
-        for v, (x, y) in self.vertex_locations.items():
-            plt.scatter(x, y, color="black")
+        if weight is None:
+            weight = node_distance(u, v)
 
-            if display_labels:
-                plt.text(x + 0.05, y + 0.05, v, fontsize=10)
+        self.edges[(u, v)] = weight
+        self.edges[(v, u)] = weight  # undirected
+    
+    def create_incidence(self):
+        for i in self.edges.keys():
+            u = i[0]
+            v = i[1]
+            self.incidence[u].append(v)
 
-        # Plot edges
-        for (u, v) in self.edges:
-            x1, y1 = self.vertex_locations[u]
-            x2, y2 = self.vertex_locations[v]
+    def draw_graph(self):
+        plt.figure(figsize=(6, 6))
 
-            plt.plot([x1, x2], [y1, y2], color="lightgrey")
+        for (u, v), w in self.edges.items():
+            x = [u.position[0], v.position[0]]
+            y = [u.position[1], v.position[1]]
+            plt.plot(x, y, color="lightgrey", zorder=1)
 
-            if display_weights:
-                mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-                weight = self.edge_weights[(u, v)]
-                plt.text(mx, my, str(weight), color="black", fontsize=9)
+            mx = (x[0] + x[1]) / 2
+            my = (y[0] + y[1]) / 2
+            plt.text(mx, my, w, fontsize=9, color="black")
+
+        for node in self.nodes.values():
+            plt.scatter(node.position[0], node.position[1],
+                        s=200, color="steelblue", zorder=2)
+            plt.text(node.position[0] + 0.05,
+                    node.position[1] + 0.05,
+                    node.name,
+                    fontsize=12)
 
         plt.show()
 
 
+class Node:
+    def __init__(self, name, position):
+        self.name = name
+        self.position = position
+    
+    def __repr__(self):
+        return f'{self.name}'
 
-vertices = {"A", "B", "C", "D"}
-vertex_locations = {
-    "A": (0, 0),
-    "B": (1.5, 2.5),
-    "C": (3, 7),
-    "D": (4, 6)
-}
-edges = {("A", "B"), ("A", "C"), ("B", "C"), ("C", "D"), ("D", "A")}
+# create graph
+G = Graph()
 
-G = Graph(vertices, vertex_locations, edges)
-G.display_graph(False, True)
+# add nodes (name, (x, y))
+G.add_node("A", (0, 0))
+G.add_node("B", (3, 0))
+G.add_node("C", (0, 4))
+
+# add edges (using Node objects from G.nodes)
+G.add_edge(G.nodes["A"], G.nodes["B"])
+G.add_edge(G.nodes["A"], G.nodes["C"])
+G.add_edge(G.nodes["B"], G.nodes["C"])
+
+# build incidence list
+G.create_incidence()
+G.draw_graph()
